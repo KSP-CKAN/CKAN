@@ -70,6 +70,44 @@ namespace Tests.CmdLine
         }
 
         [Test]
+        public void Execute_Scan_SavesRegistry()
+        {
+            // Arrange
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var repo     = new TemporaryRepository())
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                var dll = new FileInfo(Path.Combine(inst.KSP.Game.PrimaryModDirectory(inst.KSP),
+                                                    "ModuleManager.1.2.3.dll"));
+                var opts = new CommonOptions();
+                var args = new string[] { "scan" };
+                using (var regMgr = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                             new Repository[] { repo.repo }))
+                {
+                    regMgr.Save(false);
+                    dll.Directory?.Create();
+                    dll.Create().Dispose();
+
+                    // Act
+                    MainClass.Execute(manager, opts, args, user);
+                }
+
+                // Assert
+                // Disposing the registry manager drops the cached copy,
+                // so this loads the registry from disk
+                using (var regMgr = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                             new Repository[] { repo.repo }))
+                {
+                    CollectionAssert.AreEquivalent(new string[] { "ModuleManager" },
+                                                   regMgr.registry.InstalledDlls);
+                }
+            }
+        }
+
+        [Test]
         public void Execute_Clean_PurgesCache()
         {
             // Arrange

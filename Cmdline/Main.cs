@@ -334,7 +334,11 @@ namespace CKAN.CmdLine
                                 RepositoryDataManager repoData,
                                 IUser                 user)
         {
-            RegistryManager.Instance(inst, repoData, headless: user.Headless).ScanUnmanagedFiles();
+            var regMgr = RegistryManager.Instance(inst, repoData, headless: user.Headless);
+            if (regMgr.ScanUnmanagedFiles())
+            {
+                regMgr.Save(false);
+            }
             return Exit.OK;
         }
 
