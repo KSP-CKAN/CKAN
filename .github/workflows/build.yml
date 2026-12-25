@@ -93,6 +93,10 @@ jobs:
             _build/lib/nuget
             ~/.nuget/packages
           key: nuget-oldref-modules-${{ hashFiles('**/packages.config') }}-${{ hashFiles('**/*.csproj') }}
+      # Mono's MSBuild 16 can't load .NET SDK 11, which is the default on the runner.
+      # Only pinned here, so other platforms and local builds can use any SDK.
+      - name: Use .NET SDK 10
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
       - name: Build and run tests on Linux
         run: |
           sudo apt-get install -y xvfb
